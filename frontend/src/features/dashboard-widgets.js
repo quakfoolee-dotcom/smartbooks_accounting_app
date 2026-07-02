@@ -353,11 +353,8 @@
     if(action==='save-local-fallback-copy'){
       const persistence=window.SmartBooksPersistence;
       const sessionResult=persistence?.saveSessionCopy ? persistence.saveSessionCopy(state, { key:STORE_KEY+'_manual_local_fallback_session_copy' }) : { ok:false };
-      let localBackupOk=false;
-      try{
-        localStorage.setItem(STORE_KEY+'_manual_local_fallback_backup', JSON.stringify(state));
-        localBackupOk=true;
-      }catch(e){}
+      const backupResult=persistence?.backup ? persistence.backup(state, 'manual_local_fallback', { key:STORE_KEY, backupKey:STORE_KEY+'_manual_local_fallback_backup', preserveLastError:true }) : { ok:false };
+      const localBackupOk=!!backupResult?.ok;
       if(sessionResult?.ok || localBackupOk) showToast('Local safety copy saved in this browser.');
       else showToast('Local safety copy could not be saved. Export a JSON backup.');
       renderDashboard();

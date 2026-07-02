@@ -217,7 +217,7 @@
       if(opts.backupKey) global.localStorage.setItem(opts.backupKey, payload);
       stats.writes++;
       stats.lastSavedAt = Date.now();
-      stats.lastError = null;
+      if(!opts.preserveLastError) stats.lastError = null;
       return { ok:true, payload };
     }catch(error){
       stats.errors++;
@@ -231,7 +231,7 @@
     const key = opts.key || config.key;
     const suffix = label ? String(label).replace(/[^a-z0-9_-]/gi, '_') : 'manual';
     const backupKey = opts.backupKey || `${key}_${suffix}_backup`;
-    const result = save(state, { key: backupKey });
+    const result = save(state, { key: backupKey, preserveLastError: opts.preserveLastError });
     if(result.ok) stats.backups++;
     return result;
   }
@@ -246,6 +246,18 @@
       stats.errors++;
       stats.lastError = error;
       return { ok:false, error };
+    }
+  }
+
+  function hasLocalState(options){
+    const opts = options || {};
+    const key = opts.key || config.key;
+    try{
+      return Boolean(global.localStorage.getItem(key));
+    }catch(error){
+      stats.errors++;
+      stats.lastError = error;
+      return false;
     }
   }
 
@@ -288,6 +300,7 @@
     saveBackend,
     backup,
     saveSessionCopy,
+    hasLocalState,
     exportState,
     downloadJson,
     getStatus,
