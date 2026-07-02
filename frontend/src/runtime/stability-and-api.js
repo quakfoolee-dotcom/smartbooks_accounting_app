@@ -732,6 +732,7 @@
         ? persistence.save(state, { key:STORE_KEY, backupKey:STORE_KEY+'_v59_last_good' })
         : { ok:true, payload:JSON.stringify(state) };
       if(!persistence){
+        // Defensive fallback only when the storage service failed to load.
         localStorage.setItem(STORE_KEY, result.payload);
         try{ localStorage.setItem(STORE_KEY+'_v59_last_good', result.payload); }catch(backupErr){ console.warn('V59 backup save skipped', backupErr); }
       }
@@ -1206,6 +1207,7 @@
             const result = window.SmartBooksPersistence.backup(state, 'v61_' + suffix, { key:this.key });
             if(!result.ok) throw result.error;
           }else{
+            // Defensive fallback only when the storage service failed to load.
             localStorage.setItem(this.key + '_v61_' + suffix + '_backup', JSON.stringify(state));
           }
           runtime.stats.backups++;

@@ -173,6 +173,9 @@
       return ensureState(structuredClone(initialState));
     },
     hasLocalState(){
+      const persistence=window.SmartBooksPersistence;
+      if(persistence?.hasLocalState) return persistence.hasLocalState({ key:STORE_KEY });
+      // Defensive fallback only when the storage service failed to load.
       try{ return Boolean(localStorage.getItem(STORE_KEY)); }
       catch(e){ return false; }
     },
@@ -202,6 +205,15 @@
   let pendingImportFile = null;
 
   function loadLocalState(){
+    if(window.SmartBooksPersistence){
+      return window.SmartBooksPersistence.load({
+        key: STORE_KEY,
+        fallback: () => structuredClone(initialState),
+        normalize: ensureState,
+        onError: e => console.warn('Unable to load saved SmartBooks data', e)
+      });
+    }
+    // Defensive fallback only when the storage service failed to load.
     try{
       const saved = localStorage.getItem(STORE_KEY);
       if(saved) return ensureState(JSON.parse(saved));
@@ -354,6 +366,7 @@
       if(!result.ok) throw result.error;
       return true;
     }
+    // Defensive fallback only when the storage service failed to load.
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
     return true;
   }

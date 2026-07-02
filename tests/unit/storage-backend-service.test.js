@@ -338,6 +338,39 @@ async function test(name, fn){
     assert.equal(storage.getStatus().companyId, "local-company");
   });
 
+  await test("storage service owns local state existence checks", async () => {
+    const localStorage = memoryStorage({
+      present_state:JSON.stringify({ ok:true })
+    });
+    const storage = loadStorageService({
+      localStorage
+    }).configure({ key:"present_state" });
+
+    assert.equal(storage.hasLocalState(), true);
+    assert.equal(storage.hasLocalState({ key:"missing_state" }), false);
+  });
+
+  await test("manual local backup can preserve backend error diagnostics", async () => {
+    const localStorage = memoryStorage();
+    const storage = loadStorageService({
+      localStorage,
+      fetch:async () => response(false, 500, { error:"backend unavailable" })
+    }).configure({ mode:"backend", key:"diagnostic_state" });
+
+    await storage.loadAsync({ fallback:() => ({ fallback:true }), onError(){} });
+    assert.match(storage.getStatus().stats.lastError.message, /backend unavailable/);
+
+    const backup = storage.backup(
+      { company:{ name:"Fallback Copy" } },
+      "manual_local_fallback",
+      { key:"diagnostic_state", backupKey:"diagnostic_state_manual_local_fallback_backup", preserveLastError:true }
+    );
+
+    assert.equal(backup.ok, true);
+    assert.match(storage.getStatus().stats.lastError.message, /backend unavailable/);
+    assert.deepEqual(JSON.parse(localStorage.getItem("diagnostic_state_manual_local_fallback_backup")), { company:{ name:"Fallback Copy" } });
+  });
+
   console.log("All storage backend service tests passed.");
 })().catch(error => {
   console.error(error);
